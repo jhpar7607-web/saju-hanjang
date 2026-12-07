@@ -153,7 +153,7 @@ describe('결제사 연결', () => {
 describe('Supabase 저장소 연결', () => {
   it('정해진 주소와 열쇠로 요청을 보낸다', async () => {
     process.env.SUPABASE_URL = 'https://example.supabase.co';
-    process.env.SUPABASE_SERVICE_KEY = 'service-key';
+    process.env.SUPABASE_SERVICE_KEY = 'eyJservice-key';
     const calls: { url: string; method: string; headers: Record<string, string>; body?: unknown }[] = [];
     vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
       calls.push({
@@ -171,8 +171,8 @@ describe('Supabase 저장소 연결', () => {
     const store = getStore();
     expect(await store.getReading('free|v1|가나')).toEqual({ kind: 'free' });
     expect(calls[0].url).toBe(`https://example.supabase.co/rest/v1/readings?key=eq.${encodeURIComponent('free|v1|가나')}&select=content`);
-    expect(calls[0].headers.apikey).toBe('service-key');
-    expect(calls[0].headers.Authorization).toBe('Bearer service-key');
+    expect(calls[0].headers.apikey).toBe('eyJservice-key');
+    expect(calls[0].headers.Authorization).toBe('Bearer eyJservice-key');
 
     await store.putReading('k', { a: 1 }, 'm');
     expect(calls[1].method).toBe('POST');
@@ -198,5 +198,23 @@ describe('Supabase 저장소 연결', () => {
     const { computeChart } = await import('@/lib/saju/engine');
     const r = await getFreeReading(computeChart(input));
     expect(r.source).toBe('rule');
+  });
+});
+
+describe('Supabase 새 방식 비밀 열쇠', () => {
+  it('sb_secret_ 열쇠는 apikey 머리글로만 보낸다', async () => {
+    vi.resetModules();
+    process.env.SUPABASE_URL = 'https://example.supabase.co';
+    process.env.SUPABASE_SERVICE_KEY = 'sb_secret_abc';
+    let headers: Record<string, string> = {};
+    vi.stubGlobal('fetch', async (_url: string, init: RequestInit = {}) => {
+      headers = init.headers as Record<string, string>;
+      return new Response(JSON.stringify([]), { status: 200 });
+    });
+    const { getStore, resetStoreForTest } = await import('@/lib/store');
+    resetStoreForTest();
+    await getStore().getReading('k');
+    expect(headers.apikey).toBe('sb_secret_abc');
+    expect(headers.Authorization).toBeUndefined();
   });
 });
