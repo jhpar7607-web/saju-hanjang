@@ -2,11 +2,11 @@
 // 금액은 서버가 정하고, 결제 승인은 결제사에 직접 확인한 뒤에만 완료로 바꾼다.
 
 import { randomBytes } from 'node:crypto';
-import { config, currentPrice, mockPaymentAllowed, paymentReady } from './config';
+import { config, currentPrice, mockPaymentAllowed, orderStoreReady, paymentReady } from './config';
 import { getStore, type Order } from './store';
 import { computeChart } from './saju/engine';
 import type { BirthInput } from './saju/types';
-import { makePaidReport } from './service';
+import { makeFullReport } from './service';
 
 export class OrderError extends Error {
   constructor(message: string, public status = 400) {
@@ -24,6 +24,10 @@ function newOrderId(): string {
 export async function createOrder(input: BirthInput): Promise<Order> {
   if (!paymentReady() && !mockPaymentAllowed()) {
     throw new OrderError('결제 준비 중입니다. 잠시 후 다시 이용해 주세요.', 503);
+  }
+  // 운영 환경에서 주문 저장소가 없으면 결제 후 풀이를 다시 못 보여 주므로 판매하지 않는다.
+  if (!orderStoreReady()) {
+    throw new OrderError('판매 준비 중입니다. 잠시 후 다시 이용해 주세요.', 503);
   }
   // 계산이 되는 입력인지 먼저 확인한다.
   computeChart(input);
@@ -84,7 +88,7 @@ async function tossCancel(paymentKey: string, reason: string): Promise<boolean> 
 const inFlight = new Map<string, Promise<{ token: string }>>();
 
 /**
- * 결제 승인 확인 후 유료 리포트를 만든다.
+ * 결제 승인 확인 후 전체 풀이를 만든다.
  * - 화면이 보낸 금액이 주문 금액과 다르면 거부한다.
  * - 리포트 생성이 실패하면 2회 다시 시도하고, 그래도 안 되면 결제를 취소한다.
  */
@@ -128,7 +132,7 @@ async function doConfirm(
   let report = null;
   for (let attempt = 0; attempt < 3 && !report; attempt += 1) {
     try {
-      report = await makePaidReport(chart);
+      report = await makeFullReport(chart);
     } catch {
       report = null;
     }

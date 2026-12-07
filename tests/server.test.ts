@@ -19,11 +19,11 @@ describe('가격', () => {
   it('오픈 기념 기간에는 기념가, 그 밖에는 정가', async () => {
     const { currentPrice } = await import('@/lib/config');
     // 한국 시각 2026-12-14 00:30 (UTC 12-13 15:30)
-    expect(currentPrice(new Date('2026-12-13T15:30:00Z')).amount).toBe(2900);
-    expect(currentPrice(new Date('2026-12-13T14:30:00Z')).amount).toBe(3900);
-    // 한국 시각 2027-01-03 23:30 은 기념가, 2027-01-04 00:30 은 정가
-    expect(currentPrice(new Date('2027-01-03T14:30:00Z')).amount).toBe(2900);
-    expect(currentPrice(new Date('2027-01-03T15:30:00Z')).amount).toBe(3900);
+    expect(currentPrice(new Date('2026-12-13T15:30:00Z')).amount).toBe(3900);
+    expect(currentPrice(new Date('2026-12-13T14:30:00Z')).amount).toBe(5900);
+    // 한국 시각 2027-02-09 23:30 은 기념가, 2027-02-10 00:30 은 정가
+    expect(currentPrice(new Date('2027-02-09T14:30:00Z')).amount).toBe(3900);
+    expect(currentPrice(new Date('2027-02-09T15:30:00Z')).amount).toBe(5900);
     expect(currentPrice(new Date('2026-11-20T03:00:00Z')).promo).toBe(false);
   });
 });
@@ -35,13 +35,17 @@ describe('주문과 결제 (모의 결제)', () => {
     const order = await createOrder(input);
     expect(order.status).toBe('pending');
     expect(order.token).toMatch(/^[0-9a-f]{64}$/);
-    expect([2900, 3900]).toContain(order.amount);
+    expect([3900, 5900]).toContain(order.amount);
 
     const done = await confirmOrder(order.id, `mock_${order.id}`, order.amount);
     expect(done.token).toBe(order.token);
     const saved = await getStore().getOrderByToken(order.token);
     expect(saved?.status).toBe('paid');
-    expect(saved?.report?.sections).toHaveLength(8);
+    // 판매 상품은 전체 풀이 11가지다.
+    const report = saved?.report as { kind: string; detail: { items: { id: string; rows?: unknown[]; tips?: unknown[] }[] } };
+    expect(report.kind).toBe('full');
+    expect(report.detail.items).toHaveLength(11);
+    expect(report.detail.items.find((x) => x.id === 'year1')?.rows).toHaveLength(12);
 
     // 같은 주문을 다시 승인해도 같은 리포트 주소를 돌려준다.
     const again = await confirmOrder(order.id, `mock_${order.id}`, order.amount);
@@ -119,5 +123,128 @@ describe('무료 풀이 서비스', () => {
     const r = await getFreeReading(computeChart(input));
     expect(r.source).toBe('rule');
     expect(r.keywords).toHaveLength(3);
+  });
+});
+
+describe('홈페이지 판매 (1.2)', () => {
+  it('미리보기에는 첫 문단 말고는 유료 문장이 하나도 없다', async () => {
+    const { computeChart } = await import('@/lib/saju/engine');
+    const { buildDetail, previewDetail } = await import('@/lib/saju/detail');
+    const full = buildDetail(computeChart(input));
+    const prev = previewDetail(full);
+    const text = JSON.stringify(prev);
+    for (const it of full.items) {
+      // 무료로 보이는 부분(한 줄 요약, 첫 문단)과 같은 문장은 빼고 본다.
+      const free = it.summary + it.sections[0].body;
+      const paid = [
+        ...it.sections.slice(1).map((x) => x.body),
+        ...(it.rows ?? []).map((r) => r.body),
+        ...(it.tips ?? []),
+      ].filter((t) => !free.includes(t));
+      for (const t of paid) expect(text).not.toContain(t);
+    }
+    expect(prev.items).toHaveLength(11);
+    expect(prev.items.every((x) => x.sections.length === 1 && x.inside.length > 0)).toBe(true);
+  });
+
+  it('미리보기 주소: 잠금이면 미리보기, 체험 기간이면 전체', async () => {
+    const { POST } = await import('@/app/api/detail/route');
+    const call = () => POST(new Request('http://x/api/detail', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(input),
+    }));
+    delete process.env.NEXT_PUBLIC_PREMIUM_OPEN;
+    const locked = await (await call()).json();
+    expect(locked.open).toBe(false);
+    expect(locked.detail.items[0].preview).toBe(true);
+    expect(locked.detail.items[0].rows).toBeUndefined();
+    process.env.NEXT_PUBLIC_PREMIUM_OPEN = '1';
+    const open = await (await call()).json();
+    expect(open.open).toBe(true);
+    expect(open.detail.items[7].rows).toHaveLength(12);
+    delete process.env.NEXT_PUBLIC_PREMIUM_OPEN;
+  });
+
+  it('운영 환경에서 주문 저장소가 없으면 주문을 받지 않는다', async () => {
+    const { orderStoreReady } = await import('@/lib/config');
+    const env = process.env as Record<string, string | undefined>;
+    const before = env.NODE_ENV;
+    env.NODE_ENV = 'production';
+    try {
+      expect(orderStoreReady()).toBe(false);
+    } finally {
+      env.NODE_ENV = before;
+    }
+    expect(orderStoreReady()).toBe(true);
+  });
+
+  it('상태 확인 주소는 비밀 값 없이 상태만 돌려준다', async () => {
+    const { GET } = await import('@/app/api/health/route');
+    const d = await (await GET()).json();
+    expect(d.ok).toBe(true);
+    expect(d.db).toBe(true);
+    expect(d.store).toBe('file');
+    expect(JSON.stringify(d)).not.toMatch(/sk_|secret|key/i);
+  });
+});
+
+describe('토스 결제 승인 (토스 서버를 흉내 내어 시험)', () => {
+  it('승인 요청은 서버가 정한 금액과 비밀 열쇠로 보내고, 승인되면 전체 풀이를 저장한다', async () => {
+    const { vi } = await import('vitest');
+    process.env.NEXT_PUBLIC_TOSS_CLIENT_KEY = 'test_ck_x';
+    process.env.TOSS_SECRET_KEY = 'test_sk_secret';
+    vi.resetModules();
+    const calls: { url: string; auth: string; body: Record<string, unknown> }[] = [];
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = (async (url: string, init: RequestInit) => {
+      calls.push({
+        url: String(url),
+        auth: String((init.headers as Record<string, string>).Authorization),
+        body: JSON.parse(String(init.body)),
+      });
+      return new Response(JSON.stringify({ status: 'DONE' }), { status: 200 });
+    }) as typeof fetch;
+    try {
+      const { createOrder, confirmOrder } = await import('@/lib/orders');
+      const { getStore } = await import('@/lib/store');
+      const order = await createOrder(input);
+      const done = await confirmOrder(order.id, 'tpay_real_key_1', order.amount);
+      expect(calls).toHaveLength(1);
+      expect(calls[0].url).toBe('https://api.tosspayments.com/v1/payments/confirm');
+      expect(calls[0].auth).toBe('Basic ' + Buffer.from('test_sk_secret:').toString('base64'));
+      expect(calls[0].body).toEqual({ paymentKey: 'tpay_real_key_1', orderId: order.id, amount: order.amount });
+      const saved = await getStore().getOrderByToken(done.token);
+      expect(saved?.status).toBe('paid');
+      expect(saved?.paymentKey).toBe('tpay_real_key_1');
+      expect((saved?.report as { kind: string }).kind).toBe('full');
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+  });
+
+  it('토스가 거절하면 결제 완료로 바꾸지 않고 토스의 안내 문구를 그대로 보여 준다', async () => {
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = (async () => new Response(
+      JSON.stringify({ code: 'REJECT_CARD_COMPANY', message: '카드사에서 승인을 거절했습니다.' }), { status: 400 },
+    )) as typeof fetch;
+    try {
+      const { createOrder, confirmOrder } = await import('@/lib/orders');
+      const { getStore } = await import('@/lib/store');
+      const order = await createOrder(input);
+      await expect(confirmOrder(order.id, 'tpay_real_key_2', order.amount)).rejects.toThrow('카드사에서 승인을 거절했습니다.');
+      expect((await getStore().getOrder(order.id))?.status).toBe('pending');
+    } finally {
+      globalThis.fetch = realFetch;
+      delete process.env.NEXT_PUBLIC_TOSS_CLIENT_KEY;
+      delete process.env.TOSS_SECRET_KEY;
+    }
+  });
+});
+
+describe('화면용 공개 문장', () => {
+  it('일간 제목은 풀이 문장 묶음의 제목과 같다', async () => {
+    const { DAY_TITLE } = await import('@/lib/saju/public-texts');
+    const { DAY_MASTER } = await import('@/lib/saju/texts');
+    for (const [k, v] of Object.entries(DAY_MASTER)) expect(DAY_TITLE[k]).toBe(v.title);
+    expect(Object.keys(DAY_TITLE)).toHaveLength(10);
   });
 });

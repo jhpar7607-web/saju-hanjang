@@ -19,8 +19,7 @@ export interface ReadingResult {
 /** 입력이 계산 가능한지 확인한다. 문제가 있으면 쉬운 말의 오류를 던진다. */
 export async function checkInput(input: BirthInput): Promise<void> {
   if (IS_STATIC) {
-    const { validateInput, computeChart } = await import('./saju/engine');
-    computeChart(validateInput(input));
+    (await import('./local')).localCheck(input);
     return;
   }
   await postJson('/api/chart', input);
@@ -29,14 +28,10 @@ export async function checkInput(input: BirthInput): Promise<void> {
 /** 사주 계산과 무료 풀이를 가져온다. */
 export async function getReading(input: BirthInput): Promise<ReadingResult> {
   if (IS_STATIC) {
-    const [{ validateInput, computeChart }, { buildFreeReading }] = await Promise.all([
-      import('./saju/engine'),
-      import('./saju/reading'),
-    ]);
-    const chart = computeChart(validateInput(input));
+    const { chart, reading } = (await import('./local')).localReading(input);
     return {
       chart,
-      reading: buildFreeReading(chart),
+      reading,
       price: { amount: 0, regular: 0, promo: false, promoEnd: '' },
       canPay: false,
     };
@@ -45,14 +40,15 @@ export async function getReading(input: BirthInput): Promise<ReadingResult> {
 }
 
 /**
- * 자세한 풀이(주제별 운, 시기별 운)를 만든다.
- * 계산 규칙만 쓰므로 어느 배포에서든 휴대폰 안에서 만든다. 생년월일은 밖으로 나가지 않는다.
+ * 자세한 풀이(주제별 운, 시기별 운)를 가져온다.
+ * - 정적 배포(깃허브 무료 주소): 휴대폰 안에서 만든다. 체험 공개 설정이 꺼져 있으면 미리보기로 줄인다.
+ * - 홈페이지(서버 배포): 서버에서 미리보기만 받아 온다. 전체 풀이는 결제한 주문에서만 받을 수 있다.
+ * 아래 조건은 빌드할 때 정해지므로, 홈페이지용 화면 코드에는 풀이 문장 묶음이 들어가지 않는다.
  */
-export async function getDetail(input: BirthInput): Promise<{ chart: Chart; detail: DetailReport }> {
-  const [{ validateInput, computeChart }, { buildDetail }] = await Promise.all([
-    import('./saju/engine'),
-    import('./saju/detail'),
-  ]);
-  const chart = computeChart(validateInput(input));
-  return { chart, detail: buildDetail(chart) };
+export async function getDetail(input: BirthInput): Promise<{ detail: DetailReport; open: boolean }> {
+  if (process.env.NEXT_PUBLIC_STATIC === '1') {
+    const open = process.env.NEXT_PUBLIC_PREMIUM_OPEN === '1';
+    return { detail: (await import('./local')).localDetail(input, open), open };
+  }
+  return postJson<{ detail: DetailReport; open: boolean }>('/api/detail', input);
 }

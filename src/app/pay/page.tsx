@@ -1,5 +1,5 @@
 'use client';
-// S4. 결제 화면: 상품 설명, 가격, 환불 규정, 동의, 결제창
+// S5. 결제 화면: 상품 설명, 가격, 환불 규정, 동의, 결제창
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -92,7 +92,7 @@ export default function PayPage() {
   const { price } = info;
   return (
     <>
-      <p className="eyebrow">상세 리포트</p>
+      <p className="eyebrow">유료 풀이</p>
       <h1>{info.productName}</h1>
       {error && <p className="error" role="alert">{error}</p>}
       {info.mock && <p className="notice">지금은 시험용 모의 결제입니다. 실제 돈은 나가지 않습니다.</p>}
@@ -100,10 +100,11 @@ export default function PayPage() {
       <div className="card">
         <h3>담긴 내용</h3>
         <ul style={{ margin: 0, paddingLeft: 20 }}>
-          <li>2027년 한 줄 총평과 타고난 성향</li>
-          <li>재물, 직업과 공부, 연애와 관계, 건강 생활</li>
-          <li>1월부터 12월까지 월별 흐름</li>
-          <li>좋은 달, 조심할 달, 실천 3가지</li>
+          <li>주제별 운 7가지: 재물운, 성공·직업운, 연애·결혼운, 건강운, 학업·시험운, 대인관계운, 가족운</li>
+          <li>1년운: 2027년 총평과 1월부터 12월까지 월별 흐름</li>
+          <li>5년운: 2027년부터 2031년까지 해마다 흐름</li>
+          <li>10년운: 지금 대운과 다음 대운, 평생 대운 지도</li>
+          <li>인생 시기별 운: 초년, 청년, 중년, 노년</li>
         </ul>
       </div>
 
@@ -121,16 +122,16 @@ export default function PayPage() {
       <div className="card">
         <h3>환불 안내</h3>
         <p className="small" style={{ margin: 0 }}>
-          리포트는 결제 즉시 제공되는 디지털 콘텐츠라 열람 후에는 환불이 어렵습니다. 다만 사주 계산이 틀렸거나
-          리포트가 열리지 않는 경우에는 전액 환불해 드립니다. 자세한 내용은 <Link href="/info#refund">환불 규정</Link>을 확인해 주세요.
+          전체 풀이는 결제 즉시 화면으로 제공되는 디지털 콘텐츠라, 전자상거래법에 따라 열람한 뒤에는 단순 변심에 의한
+          청약철회(환불)가 제한됩니다. 다만 사주 계산이 틀렸거나 풀이가 열리지 않는 경우에는 전액 환불해 드립니다. 자세한 내용은 <Link href="/info#refund">환불 규정</Link>을 확인해 주세요.
         </p>
       </div>
 
       <label className="check" style={{ marginBottom: 16 }}>
         <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
         <span>
-          <Link href="/info#terms">이용약관</Link>과 <Link href="/info#privacy">개인정보 수집·이용</Link>에 동의합니다.
-          리포트를 다시 보여 드리기 위해 입력한 생년월일시와 성별을 저장합니다.
+          <Link href="/info#terms">이용약관</Link>, <Link href="/info#privacy">개인정보 수집·이용</Link>, 열람 후 청약철회가
+          제한되는 데 동의합니다. 구매한 풀이를 다시 보여 드리기 위해 입력한 생년월일시와 성별을 저장합니다.
         </span>
       </label>
 

@@ -521,3 +521,55 @@ export function flattenDetail(d: DetailReport): string {
 }
 
 export { GROUPS, LEVEL_LABEL };
+
+// ---------------------------------------------------------------------------
+// 유료 판매용 (홈페이지 결제)
+// ---------------------------------------------------------------------------
+
+/** 결제한 주문에 저장하는 전체 풀이 */
+export interface FullReport {
+  kind: 'full';
+  /** 풀이 규칙 판 번호. 문장을 크게 바꾸면 올린다. */
+  version: string;
+  detail: DetailReport;
+}
+
+export const FULL_VERSION = 'd1';
+
+/** 전체 풀이를 만든다 (결제 확인 뒤 서버에서만 부른다). */
+export function buildFullReport(chart: Chart): FullReport {
+  return { kind: 'full', version: FULL_VERSION, detail: buildDetail(chart) };
+}
+
+/** 항목의 잠긴 부분에 무엇이 들어 있는지 (제목만) */
+export function insideOf(item: DetailItem): string[] {
+  return [
+    ...item.sections.slice(1).map((s) => s.title),
+    ...(item.rows?.length ? [`${item.rowsTitle} (${item.rows.length}개)`] : []),
+    ...(item.tips?.length ? ['실천 팁'] : []),
+  ];
+}
+
+/** 미리보기 항목: 한 줄 요약과 첫 문단만 남기고, 나머지는 제목만 알려 준다. */
+export interface PreviewItem extends DetailItem {
+  preview: true;
+  inside: string[];
+}
+
+/** 무료 미리보기. 유료 문장은 하나도 담지 않는다. */
+export function previewDetail(d: DetailReport): { items: PreviewItem[]; note: string } {
+  return {
+    note: d.note,
+    items: d.items.map((it) => ({
+      id: it.id,
+      group: it.group,
+      title: it.title,
+      summary: it.summary,
+      flow: it.flow,
+      flowLabel: it.flowLabel,
+      sections: it.sections.slice(0, 1),
+      preview: true as const,
+      inside: insideOf(it),
+    })),
+  };
+}

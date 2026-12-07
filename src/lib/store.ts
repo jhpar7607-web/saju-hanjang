@@ -6,6 +6,10 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { config } from './config';
 import type { BirthInput, PaidReport } from './saju/types';
+import type { FullReport } from './saju/detail';
+
+/** 주문에 저장하는 풀이: 1.1 이후는 전체 풀이, 이전 주문은 2027 리포트 */
+export type StoredReport = FullReport | PaidReport;
 
 export interface Order {
   id: string;
@@ -14,7 +18,7 @@ export interface Order {
   amount: number;
   status: 'pending' | 'paid' | 'failed' | 'refunded';
   paymentKey: string | null;
-  report: PaidReport | null;
+  report: StoredReport | null;
   createdAt: string;
   paidAt: string | null;
 }
@@ -181,7 +185,7 @@ class SupabaseStore implements Store {
       amount: r.amount as number,
       status: r.status as Order['status'],
       paymentKey: (r.payment_key as string) ?? null,
-      report: (r.report as PaidReport) ?? null,
+      report: (r.report as StoredReport) ?? null,
       createdAt: r.created_at as string,
       paidAt: (r.paid_at as string) ?? null,
     };

@@ -110,19 +110,8 @@ export const ELEMENT_NOTE: Record<Element, { name: string; many: string; few: st
   },
 };
 
-/** 십신의 쉬운 뜻 */
-export const GOD_EASY: Record<TenGod, string> = {
-  비견: '나와 같은 편, 동료의 기운',
-  겁재: '경쟁자, 나눠 가지는 기운',
-  식신: '재능을 편하게 펼치는 기운',
-  상관: '틀을 깨고 표현하는 기운',
-  편재: '움직이며 버는 돈의 기운',
-  정재: '차곡차곡 모으는 돈의 기운',
-  편관: '도전과 압박을 주는 기운',
-  정관: '규칙과 책임, 자리의 기운',
-  편인: '남다른 생각과 공부의 기운',
-  정인: '도움과 배움, 보살핌의 기운',
-};
+export { GOD_EASY, DISCLAIMER } from './public-texts';
+import { GOD_EASY } from './public-texts';
 
 /** 한 해의 주제: 그해 천간의 십신에 따라 */
 export const YEAR_THEME: Record<
@@ -301,5 +290,4 @@ export const MONTHS_2027: { month: number; stem: string; branch: string }[] = [
 /** 2027년의 간지 */
 export const YEAR_2027 = { stem: '정', branch: '미', korean: '정미', hanja: '丁未' };
 
-export const DISCLAIMER =
-  '이 풀이는 참고용이며, 정해진 미래를 뜻하지 않습니다. 건강, 돈, 법과 관련된 중요한 결정은 전문가와 상의하세요.';
+

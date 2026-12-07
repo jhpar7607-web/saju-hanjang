@@ -1,6 +1,6 @@
 // 사주 표, 오행 분포, 대운, 계산 기준을 보여 주는 화면 조각
 import type { Chart, Element, PillarView } from '@/lib/saju/types';
-import { GOD_EASY } from '@/lib/saju/texts';
+import { GOD_EASY } from '@/lib/saju/public-texts';
 
 const ELEMENT_LABEL: Record<Element, string> = {
   목: '나무(목)', 화: '불(화)', 토: '흙(토)', 금: '쇠(금)', 수: '물(수)',

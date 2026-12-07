@@ -31,6 +31,7 @@ export default function Home() {
         <h3>궁금한 운을 골라 봅니다</h3>
         <p className="lead" style={{ fontSize: 15, margin: 0 }}>
           재물운, 성공·직업운, 연애·결혼운, 건강운, 학업·시험운, 대인관계운, 가족운과 1년운, 5년운, 10년운, 초년부터 노년까지의 흐름을 따로 풀어 드립니다.
+          {process.env.NEXT_PUBLIC_STATIC === '1' ? '' : ' 항목마다 한 줄 요약과 첫 풀이는 무료이고, 전체 풀이는 결제 한 번으로 모두 열립니다.'}
         </p>
       </div>
       <div className="card">

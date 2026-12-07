@@ -5,6 +5,7 @@ import { getStore } from './store';
 import type { Chart, FreeReading, PaidReport } from './saju/types';
 import { aiFreeReading, aiPaidReport } from './saju/ai';
 import { buildFreeReading, buildPaidReport } from './saju/reading';
+import { buildFullReport, type FullReport } from './saju/detail';
 
 function cacheKey(chart: Chart, product: 'free' | 'paid'): string {
   return `${product}|${config.promptVersion}|${chart.key}`;
@@ -54,4 +55,9 @@ export async function makePaidReport(chart: Chart): Promise<PaidReport> {
     }
   }
   return report;
+}
+
+/** 판매 상품 "사주한장 전체 풀이"를 만든다. 결제 확인 뒤에만 부른다. */
+export async function makeFullReport(chart: Chart): Promise<FullReport> {
+  return buildFullReport(chart);
 }

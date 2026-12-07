@@ -1,0 +1,9 @@
+# 넷리파이 배포 설정 (홈페이지 서버 방식)
+# 넷리파이가 Next.js 를 알아서 인식해 서버 기능까지 함께 올린다.
+# 열쇠 값(토스, 수파베이스, 사업자 정보)은 이 파일이 아니라 넷리파이 화면의 환경 변수에 넣는다.
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"

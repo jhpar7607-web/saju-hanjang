@@ -15,6 +15,13 @@ const staticConfig = {
 
 const serverConfig = {
   ...common,
+  // 홈페이지에서는 휴대폰 안 계산 창구를 빈 창구로 바꿔, 화면 코드에 풀이 문장이 실리지 않게 한다.
+  turbopack: {
+    resolveAlias: {
+      '@/lib/local': { browser: './src/lib/local-stub.ts' },
+      './local': { browser: './src/lib/local-stub.ts' },
+    },
+  },
   async headers() {
     return [
       {

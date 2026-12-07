@@ -31,6 +31,11 @@ jobs:
         run: npm test
       - name: 형식 검사
         run: npm run typecheck
+      - name: 홈페이지(서버 방식) 빌드와 유료 문장 누출 검사
+        run: |
+          npx next build
+          python3 scripts/check-leak.py
+          rm -rf .next
       - name: 정적 웹 빌드
         run: node scripts/build-static.mjs
         env:
@@ -39,6 +44,8 @@ jobs:
           # 자세한 풀이 공개 설정. 저장소 Settings > Secrets and variables > Actions > Variables 에서
           # PREMIUM_OPEN 을 0 으로 만들면 잠금, 값이 없거나 1 이면 체험 공개.
           NEXT_PUBLIC_PREMIUM_OPEN: ${{ vars.PREMIUM_OPEN || '1' }}
+          # 새 홈페이지 주소. Variables 에 MOVED_TO 를 넣으면 이 무료 주소에서 새 주소로 바로 옮겨 준다.
+          NEXT_PUBLIC_MOVED_TO: ${{ vars.MOVED_TO }}
       - name: 배포할 파일 올리기
         uses: actions/upload-pages-artifact@v3
         with:

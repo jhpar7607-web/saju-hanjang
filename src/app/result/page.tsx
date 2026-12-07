@@ -1,5 +1,5 @@
 'use client';
-// S3. 결과 화면: 사주 표, 무료 풀이, 2027 총운 요약, 공유 카드, 자세한 풀이 메뉴, 상세 리포트 안내
+// S3. 결과 화면: 사주 표, 무료 풀이, 2027 총운 요약, 공유 카드, 자세한 풀이 메뉴, 전체 풀이 구매 안내
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -11,7 +11,7 @@ import DetailMenu from '@/components/DetailMenu';
 import { ChartTable, ElementBars, GodGlossary, LuckRow, Standards } from '@/components/ChartView';
 import ShareCard from '@/components/ShareCard';
 import FlagButton from '@/components/FlagButton';
-import { DISCLAIMER } from '@/lib/saju/texts';
+import { DISCLAIMER } from '@/lib/saju/public-texts';
 
 interface Result {
   chart: Chart;
@@ -26,6 +26,7 @@ export default function ResultPage() {
   const [error, setError] = useState('');
   const [app, setApp] = useState(false);
   const [detail, setDetail] = useState<DetailReport | null>(null);
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
     const input = loadInput();
@@ -42,7 +43,7 @@ export default function ResultPage() {
       })
       .catch((e) => setError(e instanceof Error ? e.message : '결과를 불러오지 못했습니다.'));
     // 자세한 풀이 메뉴는 따로 만든다. 실패해도 무료 결과는 그대로 보인다.
-    getDetail(input).then((r) => setDetail(r.detail)).catch(() => setDetail(null));
+    getDetail(input).then((r) => { setDetail(r.detail); setOpen(r.open); }).catch(() => setDetail(null));
   }, [router]);
 
   if (error) {
@@ -95,17 +96,18 @@ export default function ResultPage() {
         </div>
       </section>
 
-      {detail && <DetailMenu detail={detail} />}
+      {detail && <DetailMenu detail={detail} open={open} selling={!app && canPay} />}
 
       <section className="card stack" aria-label="공유">
         <ShareCard chart={chart} title={reading.personalityTitle} line={reading.yearLine} keywords={reading.keywords} />
       </section>
 
-      {!app && (
+      {!app && !open && (
         <section className="card" aria-labelledby="h-paid">
-          <h2 id="h-paid">2027 신년운세 상세 리포트</h2>
+          <h2 id="h-paid">사주한장 전체 풀이</h2>
           <p className="lead" style={{ fontSize: 15 }}>
-            재물, 직업과 공부, 연애와 관계, 건강 생활, 1월부터 12월까지 월별 흐름, 좋은 달과 조심할 달, 실천 3가지를 담았습니다.
+            재물운, 성공·직업운, 연애·결혼운, 건강운, 학업·시험운, 대인관계운, 가족운과 1년운(2027 월별), 5년운,
+            10년운(평생 대운 지도), 인생 시기별 운까지 11가지를 결제 한 번으로 모두 엽니다.
           </p>
           <p className="price">
             {price.promo && <s>{won(price.regular)}</s>}
@@ -113,7 +115,7 @@ export default function ResultPage() {
           </p>
           {price.promo && <p className="small">오픈 기념가는 {price.promoEnd}까지 적용됩니다.</p>}
           {canPay ? (
-            <Link href="/pay" className="btn accent" onClick={() => logEvent('purchase_start')}>상세 리포트 보기</Link>
+            <Link href="/pay" className="btn accent" onClick={() => logEvent('purchase_start')}>전체 풀이 보기</Link>
           ) : (
             <p className="notice">결제 준비 중입니다. 곧 열립니다.</p>
           )}

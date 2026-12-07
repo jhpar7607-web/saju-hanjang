@@ -22,14 +22,14 @@ export const config = {
     key: process.env.SUPABASE_SERVICE_KEY || '',
   },
   price: {
-    regular: num(process.env.PRICE_REGULAR, 3900),
-    promo: num(process.env.PRICE_PROMO, 2900),
+    regular: num(process.env.PRICE_REGULAR, 5900),
+    promo: num(process.env.PRICE_PROMO, 3900),
     promoStart: process.env.PROMO_START || '2026-12-14',
-    promoEnd: process.env.PROMO_END || '2027-01-03',
+    promoEnd: process.env.PROMO_END || '2027-02-09',
   },
   /** 풀이 지시문 버전. 지시문이나 규칙 문장을 바꾸면 숫자를 올린다. */
   promptVersion: 'v1',
-  productName: '2027 정미년 신년운세 상세 리포트',
+  productName: '사주한장 전체 풀이',
 };
 
 /** 한국 시각 기준 오늘 날짜를 'YYYY-MM-DD' 로 돌려준다. */
@@ -53,6 +53,12 @@ export function currentPrice(now: Date = new Date()): {
 /** 실제 결제가 가능한지 (토스 열쇠 두 개가 모두 있어야 한다) */
 export function paymentReady(): boolean {
   return Boolean(config.toss.clientKey && config.toss.secretKey);
+}
+
+/** 운영 환경에서 주문을 받아도 되는 저장소가 연결돼 있는지 */
+export function orderStoreReady(): boolean {
+  if (process.env.NODE_ENV !== 'production') return true;
+  return Boolean(config.supabase.url && config.supabase.key);
 }
 
 /** 모의 결제를 허용하는지 (운영 환경에서는 항상 금지) */
