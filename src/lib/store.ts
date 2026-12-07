@@ -165,7 +165,9 @@ class SupabaseStore implements Store {
       ...init,
       headers: {
         apikey: this.key,
-        Authorization: `Bearer ${this.key}`,
+        // 예전 방식 열쇠(service_role, eyJ 로 시작)만 Authorization 에도 넣는다.
+        // 새 방식 비밀 열쇠(sb_secret_)는 apikey 머리글만으로 인증된다.
+        ...(this.key.startsWith('eyJ') ? { Authorization: `Bearer ${this.key}` } : {}),
         'Content-Type': 'application/json',
         ...(init.headers || {}),
       },
