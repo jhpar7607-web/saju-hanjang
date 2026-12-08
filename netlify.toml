@@ -4,6 +4,8 @@
 [build]
   command = "npm run build"
   publish = ".next"
+  # 기록 문서(docs 폴더, .md 파일)만 바뀐 경우에는 다시 배포하지 않는다 (배포마다 크레딧 15를 씀).
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- . ':(exclude)docs' ':(exclude)*.md'"
 
 [build.environment]
   NODE_VERSION = "22"
