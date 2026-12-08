@@ -37,6 +37,13 @@ alter table readings enable row level security;
 alter table orders enable row level security;
 alter table events enable row level security;
 
+-- 서버 열쇠 역할(service_role)에 세 표를 읽고 쓰는 권한을 준다.
+-- 2026년 이후 새로 만든 수파베이스 프로젝트는 SQL 로 만든 표에 권한이 자동으로 붙지 않아,
+-- 이 줄이 없으면 "permission denied for table" 오류가 난다.
+grant usage on schema public to service_role;
+grant select, insert, update, delete on table readings, orders, events to service_role;
+grant usage, select on all sequences in schema public to service_role;
+
 -- 90일 지난 이용 기록 지우기 (필요할 때 실행하거나 예약 작업으로 등록)
 -- delete from events where at < now() - interval '90 days';
 
