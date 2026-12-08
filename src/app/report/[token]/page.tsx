@@ -4,7 +4,7 @@
 import { use, useEffect, useState } from 'react';
 import Link from 'next/link';
 import type { Chart, PaidReport } from '@/lib/saju/types';
-import type { FullReport } from '@/lib/saju/detail';
+import type { DetailItem, FullReport } from '@/lib/saju/detail';
 import { logEvent } from '@/lib/client';
 import { ChartTable, ElementBars, LuckRow, Standards } from '@/components/ChartView';
 import FlagButton from '@/components/FlagButton';
@@ -34,6 +34,22 @@ function LegacyReport({ report }: { report: PaidReport }) {
         </section>
       ))}
     </>
+  );
+}
+
+/** PDF 저장(인쇄)용: 11가지를 한 문서에 차례로 모두 싣는다. 화면에서는 숨기고 인쇄할 때만 보인다. */
+function PrintAll({ items }: { items: DetailItem[] }) {
+  return (
+    <div className="print-only">
+      {items.map((it) => (
+        <section className="print-item" key={it.id}>
+          <h2 className="print-title">{it.title}</h2>
+          <p className="yearline">{it.summary}</p>
+          {it.flowLabel && <p className="small">2027년 흐름: {it.flowLabel}</p>}
+          <ItemBody item={it} buy={null} />
+        </section>
+      ))}
+    </div>
   );
 }
 
@@ -89,12 +105,22 @@ export default function ReportPage({ params }: { params: Promise<{ token: string
       <p className="eyebrow">{full ? '사주한장 전체 풀이' : '2027 정미년 신년운세 상세 리포트'}</p>
       <h1>{DAY_TITLE[chart.dayMaster] ?? '나의 사주'}</h1>
 
-      <div className="notice">
+      <div className="notice no-print">
         이 주소를 저장해 두면 언제든 다시 볼 수 있습니다. 주소를 아는 사람은 누구나 볼 수 있으니 공유에 주의하세요.
         <div style={{ marginTop: 8 }}>
           <button type="button" className="btn light" onClick={copy}>{copied ? '주소를 복사했습니다' : '구매한 풀이 주소 복사'}</button>
         </div>
       </div>
+
+      {full && (
+        <div className="card no-print" style={{ marginTop: 12 }}>
+          <button type="button" className="btn accent" onClick={() => window.print()}>PDF로 저장</button>
+          <p className="small" style={{ margin: '8px 0 0' }}>
+            누르면 인쇄 창이 열립니다. 프린터(대상) 칸에서 &quot;PDF로 저장&quot;을 고르면 11가지 풀이 전체가 한 파일로 저장됩니다.
+            아이폰은 공유 단추 → 프린트 → 다시 공유 → &quot;파일에 저장&quot;을 누르세요.
+          </p>
+        </div>
+      )}
 
       <section className="card">
         <h2>사주 여덟 글자</h2>
@@ -104,17 +130,20 @@ export default function ReportPage({ params }: { params: Promise<{ token: string
 
       {full && item ? (
         <>
-          <div id="item-top" />
-          <ItemPicker items={full.detail.items} current={item} onPick={pick} />
-          <ItemHead item={item} />
-          <ItemBody item={item} buy={null} />
+          <div className="no-print">
+            <div id="item-top" />
+            <ItemPicker items={full.detail.items} current={item} onPick={pick} />
+            <ItemHead item={item} />
+            <ItemBody item={item} buy={null} />
+          </div>
+          <PrintAll items={full.detail.items} />
           <p className="small">{full.detail.note}</p>
         </>
       ) : (
         <LegacyReport report={report as PaidReport} />
       )}
 
-      <details className="more">
+      <details className="more no-print">
         <summary>대운과 계산 기준</summary>
         <div style={{ marginTop: 12 }}><LuckRow chart={chart} /></div>
         <div style={{ marginTop: 12 }}><Standards chart={chart} /></div>
@@ -122,7 +151,7 @@ export default function ReportPage({ params }: { params: Promise<{ token: string
 
       <p className="small">{DISCLAIMER}</p>
       <p className="small">이 풀이는 정해진 풀이 규칙으로 작성했습니다. 주문 번호: {data.orderId}</p>
-      <FlagButton where="paid" chartKey={chart.key} />
+      <div className="no-print"><FlagButton where="paid" chartKey={chart.key} /></div>
     </>
   );
 }

@@ -6,10 +6,10 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { config } from './config';
 import type { BirthInput, PaidReport } from './saju/types';
-import type { FullReport } from './saju/detail';
+import type { FullRef, FullReport } from './saju/detail';
 
-/** 주문에 저장하는 풀이: 1.1 이후는 전체 풀이, 이전 주문은 2027 리포트 */
-export type StoredReport = FullReport | PaidReport;
+/** 주문에 저장하는 풀이: 1.2부터는 표식(full-ref)만, 그 전 시험 주문은 전체 풀이나 2027 리포트 */
+export type StoredReport = FullRef | FullReport | PaidReport;
 
 export interface Order {
   id: string;

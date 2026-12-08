@@ -98,18 +98,23 @@ with sync_playwright() as p:
         names = ['재물운', '성공·직업운', '연애·결혼운', '건강운', '학업·시험운', '대인관계운', '가족운']
         for n in names:
             page.click(f'.pick button:has-text("{n}")'); page.wait_for_function(f'document.querySelectorAll("h1")[1].textContent === "{n}"')
-            ok_all = ok_all and page.locator('.locked').count() == 0 and page.locator('main .card').count() >= 4
+            ok_all = ok_all and page.locator('.no-print .locked').count() == 0 and page.locator('.no-print .card').count() >= 4
         check(f'[{width}] 구매한 풀이: 주제별 운 7가지 전체', ok_all)
         page.click('button:has-text("시기별 운")'); page.wait_for_function('document.querySelectorAll("h1")[1].textContent.startsWith("1년운")')
-        check(f'[{width}] 구매한 풀이: 1년운 월별 12개', page.locator('.month').count() == 12)
+        check(f'[{width}] 구매한 풀이: 1년운 월별 12개', page.locator('.no-print .month').count() == 12)
         page.click('.pick button:has-text("5년운")'); page.wait_for_timeout(200)
-        check(f'[{width}] 구매한 풀이: 5년운 5개', page.locator('.month').count() == 5)
+        check(f'[{width}] 구매한 풀이: 5년운 5개', page.locator('.no-print .month').count() == 5)
         page.click('.pick button:has-text("10년운")'); page.wait_for_timeout(200)
-        check(f'[{width}] 구매한 풀이: 평생 대운 지도', page.locator('.month').count() >= 8)
+        check(f'[{width}] 구매한 풀이: 평생 대운 지도', page.locator('.no-print .month').count() >= 8)
         page.click('.pick button:has-text("인생 시기별 운")'); page.wait_for_timeout(200)
-        check(f'[{width}] 구매한 풀이: 인생 4시기', page.locator('.month').count() == 4)
+        check(f'[{width}] 구매한 풀이: 인생 4시기', page.locator('.no-print .month').count() == 4)
         check(f'[{width}] 구매한 풀이 가로 넘침 없음', no_overflow(page))
         if width == 360: page.screenshot(path=f'{OUT}/7_report.png', full_page=True)
+        check(f'[{width}] PDF로 저장 단추', page.locator('button:has-text("PDF로 저장")').count() == 1)
+        page.emulate_media(media='print')
+        check(f'[{width}] 인쇄(PDF)에 11가지 모두 실림', page.locator('.print-item').count() == 11 and page.locator('.print-item').first.is_visible())
+        check(f'[{width}] 인쇄(PDF)에 단추와 고르기 메뉴 없음', not page.locator('button:has-text("PDF로 저장")').is_visible() and not page.locator('.pick').first.is_visible())
+        page.emulate_media(media='screen')
         url = page.url
         # 다시 접속해도 열리는지
         page2 = ctx.new_page(); page2.goto(url); page2.wait_for_selector('.pick')

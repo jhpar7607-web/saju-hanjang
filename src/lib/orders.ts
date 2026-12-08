@@ -7,6 +7,7 @@ import { getStore, type Order } from './store';
 import { computeChart } from './saju/engine';
 import type { BirthInput } from './saju/types';
 import { makeFullReport } from './service';
+import { fullRef } from './saju/detail';
 
 export class OrderError extends Error {
   constructor(message: string, public status = 400) {
@@ -152,10 +153,11 @@ async function doConfirm(
     );
   }
 
+  // 풀이 글은 저장하지 않고 규칙 판 표식만 남긴다. 구매한 풀이 화면을 열 때 다시 만든다.
   await store.updateOrder(orderId, {
     status: 'paid',
     paymentKey,
-    report,
+    report: fullRef(),
     paidAt: new Date().toISOString(),
   });
   return { token: order.token };

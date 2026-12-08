@@ -42,10 +42,16 @@ describe('주문과 결제 (모의 결제)', () => {
     const saved = await getStore().getOrderByToken(order.token);
     expect(saved?.status).toBe('paid');
     // 판매 상품은 전체 풀이 11가지다.
-    const report = saved?.report as { kind: string; detail: { items: { id: string; rows?: unknown[]; tips?: unknown[] }[] } };
-    expect(report.kind).toBe('full');
-    expect(report.detail.items).toHaveLength(11);
-    expect(report.detail.items.find((x) => x.id === 'year1')?.rows).toHaveLength(12);
+    // 주문에는 풀이 글 대신 작은 표식만 저장된다.
+    expect(saved?.report).toEqual({ kind: 'full-ref', version: 'd1' });
+    expect(JSON.stringify(saved).length).toBeLessThan(1500);
+    // 구매한 풀이 주소로 열면 11가지 전체를 다시 만들어 돌려준다.
+    const { GET } = await import('@/app/api/report/[token]/route');
+    const res = await GET(new Request('http://x/api/report/' + saved!.token), { params: Promise.resolve({ token: saved!.token }) });
+    const body = await res.json();
+    expect(body.report.kind).toBe('full');
+    expect(body.report.detail.items).toHaveLength(11);
+    expect(body.report.detail.items.find((x: { id: string }) => x.id === 'year1')?.rows).toHaveLength(12);
 
     // 같은 주문을 다시 승인해도 같은 리포트 주소를 돌려준다.
     const again = await confirmOrder(order.id, `mock_${order.id}`, order.amount);
@@ -215,7 +221,7 @@ describe('토스 결제 승인 (토스 서버를 흉내 내어 시험)', () => {
       const saved = await getStore().getOrderByToken(done.token);
       expect(saved?.status).toBe('paid');
       expect(saved?.paymentKey).toBe('tpay_real_key_1');
-      expect((saved?.report as { kind: string }).kind).toBe('full');
+      expect((saved?.report as { kind: string }).kind).toBe('full-ref');
     } finally {
       globalThis.fetch = realFetch;
     }

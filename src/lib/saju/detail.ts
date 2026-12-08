@@ -536,6 +536,19 @@ export interface FullReport {
 
 export const FULL_VERSION = 'd1';
 
+/**
+ * 주문에 저장하는 표식. 풀이 글 자체는 저장하지 않는다.
+ * 같은 생년월일과 같은 규칙 판이면 항상 같은 글이 나오므로, 열 때마다 다시 만든다 (주문 하나당 저장량 약 23KB → 100바이트 안팎).
+ */
+export interface FullRef {
+  kind: 'full-ref';
+  version: string;
+}
+
+export function fullRef(): FullRef {
+  return { kind: 'full-ref', version: FULL_VERSION };
+}
+
 /** 전체 풀이를 만든다 (결제 확인 뒤 서버에서만 부른다). */
 export function buildFullReport(chart: Chart): FullReport {
   return { kind: 'full', version: FULL_VERSION, detail: buildDetail(chart) };

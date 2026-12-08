@@ -3,6 +3,7 @@ import { fail, ok, toResponse } from '@/lib/http';
 import { allow, clientIp } from '@/lib/ratelimit';
 import { getStore } from '@/lib/store';
 import { computeChart } from '@/lib/saju/engine';
+import { buildFullReport } from '@/lib/saju/detail';
 
 export const runtime = 'nodejs';
 
@@ -17,9 +18,12 @@ export async function GET(req: Request, ctx: { params: Promise<{ token: string }
     if (!order || order.status !== 'paid' || !order.report) {
       return fail('리포트를 찾을 수 없습니다.', 404);
     }
+    const chart = computeChart(order.input);
+    // 표식만 저장된 주문은 풀이를 지금 다시 만든다. 예전 시험 주문은 저장된 글을 그대로 쓴다.
+    const report = order.report.kind === 'full-ref' ? buildFullReport(chart) : order.report;
     return ok({
-      chart: computeChart(order.input),
-      report: order.report,
+      chart,
+      report,
       orderId: order.id,
       paidAt: order.paidAt,
     });
