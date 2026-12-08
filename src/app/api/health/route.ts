@@ -10,17 +10,23 @@ export const dynamic = 'force-dynamic';
 
 export async function GET() {
   let db = false;
+  let dbError: string | undefined;
   try {
-    // 가벼운 읽기 한 번 (오늘 생긴 주문 시작 기록 개수)
+    // 가벼운 읽기 한 번 (최근 1분 동안의 상태 확인 기록 개수)
     await getStore().countEvents('health', new Date(Date.now() - 60_000).toISOString());
     db = true;
-  } catch {
+  } catch (e) {
     db = false;
+    // 원인을 알 수 있게 오류 내용을 짧게 돌려준다. 열쇠 모양의 글자는 가린다.
+    dbError = (e instanceof Error ? e.message : String(e))
+      .replace(/(sb_secret_|sb_publishable_|eyJ)[A-Za-z0-9._-]+/g, '[가림]')
+      .slice(0, 300);
   }
   return ok({
     ok: true,
     store: config.supabase.url ? 'supabase' : 'file',
     db,
+    ...(dbError ? { dbError } : {}),
     payment: paymentReady() ? (config.toss.clientKey.startsWith('test_') ? 'test' : 'live') : 'off',
     selling: orderStoreReady() && paymentReady(),
     at: new Date().toISOString(),
