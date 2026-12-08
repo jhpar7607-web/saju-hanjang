@@ -254,3 +254,48 @@ describe('화면용 공개 문장', () => {
     expect(Object.keys(DAY_TITLE)).toHaveLength(10);
   });
 });
+
+describe('구매한 풀이 열람 기간 (3개월)', () => {
+  it('결제일로부터 90일이 지나면 열리지 않는다', async () => {
+    // 앞 시험에서 넣은 토스 열쇠 설정이 남지 않게 모듈을 새로 읽는다 (모의 결제 사용).
+    const { vi } = await import('vitest');
+    delete process.env.NEXT_PUBLIC_TOSS_CLIENT_KEY;
+    delete process.env.TOSS_SECRET_KEY;
+    vi.resetModules();
+    const { createOrder, confirmOrder } = await import('@/lib/orders');
+    const { getStore } = await import('@/lib/store');
+    const { GET } = await import('@/app/api/report/[token]/route');
+    const order = await createOrder(input);
+    const { token } = await confirmOrder(order.id, `mock_${order.id}`, order.amount);
+    const open = (t: string) => GET(new Request('http://x/api/report/' + t), { params: Promise.resolve({ token: t }) });
+
+    const ok = await open(token);
+    expect(ok.status).toBe(200);
+    const body = await ok.json();
+    const days = (new Date(body.expiresAt).getTime() - new Date(body.paidAt).getTime()) / 86400000;
+    expect(days).toBe(90);
+
+    // 결제일을 91일 전으로 옮기면 열람 기간 종료
+    await getStore().updateOrder(order.id, { paidAt: new Date(Date.now() - 91 * 86400000).toISOString() });
+    const gone = await open(token);
+    expect(gone.status).toBe(410);
+    expect((await gone.json()).error).toContain('3개월');
+  });
+
+  it('자동 삭제로 생년월일이 지워진 주문도 열리지 않는다', async () => {
+    // 앞 시험에서 넣은 토스 열쇠 설정이 남지 않게 모듈을 새로 읽는다 (모의 결제 사용).
+    const { vi } = await import('vitest');
+    delete process.env.NEXT_PUBLIC_TOSS_CLIENT_KEY;
+    delete process.env.TOSS_SECRET_KEY;
+    vi.resetModules();
+    const { createOrder, confirmOrder } = await import('@/lib/orders');
+    const { getStore } = await import('@/lib/store');
+    const { GET } = await import('@/app/api/report/[token]/route');
+    const order = await createOrder(input);
+    const { token } = await confirmOrder(order.id, `mock_${order.id}`, order.amount);
+    const all = getStore() as unknown as { updateOrder: (id: string, p: Record<string, unknown>) => Promise<void> };
+    await all.updateOrder(order.id, { input: {} });
+    const res = await GET(new Request('http://x/api/report/' + token), { params: Promise.resolve({ token }) });
+    expect(res.status).toBe(410);
+  });
+});

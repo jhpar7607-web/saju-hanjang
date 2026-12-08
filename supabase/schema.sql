@@ -49,3 +49,5 @@ grant usage, select on all sequences in schema public to service_role;
 
 -- 지표 5개 조회 예시
 -- select type, count(*) from events where at >= now() - interval '7 days' group by type;
+
+-- 자동 삭제(3개월 지난 생년월일, 90일 지난 이용 기록 등) 예약은 supabase/cleanup.sql 을 한 번 실행해 등록한다.

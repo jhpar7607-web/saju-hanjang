@@ -106,6 +106,10 @@ export default function PayPage() {
           <li>10년운: 지금 대운과 다음 대운, 평생 대운 지도</li>
           <li>인생 시기별 운: 초년, 청년, 중년, 노년</li>
         </ul>
+        <p className="small" style={{ margin: '10px 0 0' }}>
+          구매한 풀이는 결제일로부터 <b>3개월</b> 동안 전용 주소에서 볼 수 있고, 그 뒤에는 자동으로 삭제됩니다.
+          기간 안에 &quot;PDF로 저장&quot;으로 파일을 받아 두세요.
+        </p>
       </div>
 
       <div className="card">
@@ -132,7 +136,7 @@ export default function PayPage() {
         <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
         <span>
           <Link href="/info#terms">이용약관</Link>, <Link href="/info#privacy">개인정보 수집·이용</Link>, 열람 후 청약철회가
-          제한되는 데 동의합니다. 구매한 풀이를 다시 보여 드리기 위해 입력한 생년월일시와 성별을 저장합니다.
+          제한되는 데 동의합니다. 구매한 풀이를 보여 드리기 위해 입력한 생년월일시와 성별을 3개월 동안 저장하며, 그 뒤 자동으로 삭제됩니다.
         </span>
       </label>
 

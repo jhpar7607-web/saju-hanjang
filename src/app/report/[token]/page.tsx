@@ -15,6 +15,13 @@ interface Data {
   chart: Chart;
   report: FullReport | PaidReport;
   orderId: string;
+  expiresAt?: string | null;
+}
+
+/** 한국 시각 기준 날짜 (예: 2027년 3월 8일) */
+function krDate(iso: string): string {
+  const d = new Date(new Date(iso).getTime() + 9 * 3600 * 1000);
+  return `${d.getUTCFullYear()}년 ${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`;
 }
 
 /** 이전 판 주문(2027 상세 리포트) 화면 */
@@ -106,7 +113,10 @@ export default function ReportPage({ params }: { params: Promise<{ token: string
       <h1>{DAY_TITLE[chart.dayMaster] ?? '나의 사주'}</h1>
 
       <div className="notice no-print">
-        이 주소를 저장해 두면 언제든 다시 볼 수 있습니다. 주소를 아는 사람은 누구나 볼 수 있으니 공유에 주의하세요.
+        {data.expiresAt
+          ? <>이 주소는 <b>{krDate(data.expiresAt)}까지</b>(결제일로부터 3개월) 열 수 있고, 그 뒤에는 자동으로 삭제됩니다. 오래 간직하시려면 아래 &quot;PDF로 저장&quot;을 눌러 파일로 저장해 두세요. </>
+          : <>오래 간직하시려면 아래 &quot;PDF로 저장&quot;을 눌러 파일로 저장해 두세요. </>}
+        주소를 아는 사람은 누구나 볼 수 있으니 공유에 주의하세요.
         <div style={{ marginTop: 8 }}>
           <button type="button" className="btn light" onClick={copy}>{copied ? '주소를 복사했습니다' : '구매한 풀이 주소 복사'}</button>
         </div>

@@ -55,6 +55,14 @@ export function paymentReady(): boolean {
   return Boolean(config.toss.clientKey && config.toss.secretKey);
 }
 
+/** 구매한 풀이를 볼 수 있는 기간 (결제일로부터, 일). 3개월 = 90일 */
+export const REPORT_DAYS = 90;
+
+/** 결제 시각으로 열람 마감 시각을 구한다. */
+export function reportExpiresAt(paidAt: string): Date {
+  return new Date(new Date(paidAt).getTime() + REPORT_DAYS * 24 * 3600 * 1000);
+}
+
 /** 운영 환경에서 주문을 받아도 되는 저장소가 연결돼 있는지 */
 export function orderStoreReady(): boolean {
   if (process.env.NODE_ENV !== 'production') return true;
